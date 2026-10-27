@@ -1,0 +1,2 @@
+uv run uvicorn app.main:app --reload (to start the Fast API server)
+uv run python -m app.temp (for testing modules)
