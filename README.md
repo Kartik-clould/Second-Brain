@@ -8,11 +8,11 @@ Second Brain is a knowledge management application designed to help users store,
 
 The goal is to build a personal digital workspace where users can securely manage their notes and eventually use AI-powered capabilities to retrieve information, discover connections, and make better use of their knowledge.
 
- <p align="center">
-  <img src="https://img.shields.io/badge/Status-In%20Development-orange?style=for-the-badge" alt="Project Status"/>
-  <img src="https://img.shields.io/badge/Python-3.13-blue?style=for-the-badge&logo=python&logoColor=white" alt="Python"/>
-  <img src="https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"/>
-  <img src="https://img.shields.io/badge/PostgreSQL-Database-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL"/>
+<p align="center">
+  ![Status](https://img.shields.io/badge/Status-In%20Development-orange?style=for-the-badge)
+  ![Python](https://img.shields.io/badge/Python-3.13-blue?style=for-the-badge&logo=python)
+  ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi)
+  ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?style=for-the-badge&logo=postgresql)
 </p>
 
 ---
@@ -268,8 +268,8 @@ A license has not been added yet. Licensing details will be updated in the futur
 
 ---
 
-\<p align="center">
-&#x20; \<b>Built with curiosity, consistency, and a passion for learning. 💙\</b>
-&#x20; \<br/>
-&#x20; \<i>Making knowledge easier to manage, one feature at a time.\</i>
-\</p>
+<p align="center">
+  <b>Built with curiosity, consistency, and a passion for learning. 💙</b>
+  <br/>
+  <i>Making knowledge easier to manage, one feature at a time.</i>
+</p>
