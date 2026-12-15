@@ -4,7 +4,7 @@ from app.routers.user import router as user_router
 from app.routers.auth import router as auth_router
 
 from app.core.dependencies import get_current_user
-from app.models.use import User
+from app.models.user import User
 
 
 app = FastAPI(

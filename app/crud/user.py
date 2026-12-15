@@ -1,7 +1,7 @@
 from sqlalchemy import select #Used to build the query 
 from sqlalchemy.orm import Session # Represents sqlachemy db session
 
-from app.models.use import User #It is our model representing the user table
+from app.models.user import User #It is our model representing the user table
 
 import uuid
 

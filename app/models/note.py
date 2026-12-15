@@ -19,7 +19,7 @@ class Note(Base):
     )
 
     title: Mapped[str] = mapped_column(
-        String(200),
+        String(255),
         nullable=False,
     )
 
@@ -30,8 +30,9 @@ class Note(Base):
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("users.id"),
+        ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(
