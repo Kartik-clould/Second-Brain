@@ -6,6 +6,7 @@ from app.routers.auth import router as auth_router
 from app.core.dependencies import get_current_user
 from app.models.user import User
 
+from app.routers.document import router as document_router
 
 app = FastAPI(
     title="Second Brain API",
@@ -14,6 +15,7 @@ app = FastAPI(
 
 app.include_router(user_router)
 app.include_router(auth_router)
+app.include_router(document_router)
 
 
 @app.get("/test-auth")
@@ -26,3 +28,5 @@ def test_authentication(
         "name": current_user.name,
         "email": current_user.email
     }
+
+
