@@ -12,6 +12,11 @@ from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.models.document import Document
 
+from app.services.document_extractor import (
+    extract_text_from_pdf,
+    extract_text_from_docx,
+    extract_text_from_txt
+)
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -122,6 +127,17 @@ async def upload_document(
         db.commit()
         db.refresh(document)
 
+        if extension == ".pdf":
+             extracted_text = extract_text_from_pdf(str(file_path))
+
+        elif extension == ".docx":
+                extracted_text = extract_text_from_docx(str(file_path))
+
+        elif extension == ".txt":
+                extracted_text = extract_text_from_txt(str(file_path))
+
+      
+
     except Exception:
         db.rollback()
         file_path.unlink(missing_ok=True)
@@ -135,5 +151,6 @@ async def upload_document(
         "document_id": str(document.id),
         "filename": document.filename,
         "file_size": document.file_size,
-        "status": document.status
+        "status": document.status,
+        "extracted_text": extracted_text
     }
