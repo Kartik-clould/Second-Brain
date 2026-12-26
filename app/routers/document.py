@@ -4,6 +4,7 @@ from pathlib import Path
 from io import BytesIO
 import zipfile
 
+from docx import document
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
 from sqlalchemy.orm import Session
 
@@ -17,6 +18,7 @@ from app.services.document_extractor import (
     extract_text_from_docx,
     extract_text_from_txt
 )
+from app.services.document_chunker import chunk_text
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -111,32 +113,48 @@ async def upload_document(
     unique_filename = f"{uuid.uuid4()}{extension}"
     file_path = UPLOAD_DIR / unique_filename
 
+
     try:
         file_path.write_bytes(content)
 
+        # Extract text from the uploaded document
+        if extension == ".pdf":
+            extracted_text = extract_text_from_pdf(str(file_path))
+
+        elif extension == ".docx":
+            extracted_text = extract_text_from_docx(str(file_path))
+
+        elif extension == ".txt":
+            extracted_text = extract_text_from_txt(str(file_path))
+
+        # Check whether readable text was extracted
+        if not extracted_text.strip():
+            raise HTTPException(
+                status_code=422,
+                detail="No readable text found in the document"
+            )
+
+        # Divide extracted text into chunks
+        chunks = chunk_text(extracted_text)
+
+        # Save document information in the database
         document = Document(
             user_id=current_user.id,
             filename=original_filename,
             storage_path=str(file_path),
             file_type=ALLOWED_EXTENSIONS[extension],
             file_size=len(content),
-            status="uploaded"
+            status="processed"
         )
 
         db.add(document)
         db.commit()
         db.refresh(document)
 
-        if extension == ".pdf":
-             extracted_text = extract_text_from_pdf(str(file_path))
-
-        elif extension == ".docx":
-                extracted_text = extract_text_from_docx(str(file_path))
-
-        elif extension == ".txt":
-                extracted_text = extract_text_from_txt(str(file_path))
-
-      
+    except HTTPException:
+        db.rollback()
+        file_path.unlink(missing_ok=True)
+        raise
 
     except Exception:
         db.rollback()
@@ -146,11 +164,13 @@ async def upload_document(
     finally:
         await file.close()
 
+
     return {
-        "message": "Document uploaded successfully",
+        "message": "Document uploaded and processed successfully",
         "document_id": str(document.id),
         "filename": document.filename,
         "file_size": document.file_size,
         "status": document.status,
-        "extracted_text": extracted_text
+        "chunk_count": len(chunks),
+        "chunks": chunks
     }
