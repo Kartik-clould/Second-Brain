@@ -1,275 +1,138 @@
-# 🧠 Second Brain
+# Second Brain
 
-### Your personal knowledge management system.
+A personal knowledge system that helps you store information and find it when you need it.
 
-**Capture. Organize. Remember.**
+Second Brain is a project I'm building to bring documents and knowledge into one place. The idea is simple: upload your documents, let the system process them, and eventually ask questions about their contents instead of searching through files manually.
 
-Second Brain is a knowledge management application designed to help users store, organize, and manage their important information in one centralized place.
+## What it does
 
-The goal is to build a personal digital workspace where users can securely manage their notes and eventually use AI-powered capabilities to retrieve information, discover connections, and make better use of their knowledge.
+The current focus is building the backend and the foundation for document-based AI search.
 
- <p align="center">
-  <img src="https://img.shields.io/badge/Status-In%20Development-orange?style=for-the-badge" alt="Project Status"/>
-  <img src="https://img.shields.io/badge/Python-3.13-blue?style=for-the-badge&logo=python&logoColor=white" alt="Python"/>
-  <img src="https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"/>
-  <img src="https://img.shields.io/badge/PostgreSQL-Database-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL"/>
-</p>
+**Implemented**
+- User registration and login.
+- JWT-based authentication and protected API endpoints.
+- Password hashing and user-specific access.
+- PDF, DOCX and TXT document uploads.
+- Text extraction from uploaded documents.
+- Splitting extracted text into smaller chunks.
+- Generating 768-dimensional embeddings using EmbeddingGemma.
+- PostgreSQL database integration with SQLAlchemy and Alembic.
+- pgvector setup for storing and searching embeddings.
 
----
+**In progress**
+- Saving document chunks and embeddings in PostgreSQL.
+- Semantic search across uploaded documents.
+- Building the RAG pipeline for question answering.
 
-## 📌 About The Project
+## Tech Stack
 
-In our everyday lives, we come across a huge amount of information through articles, videos, documents, lectures, and personal experiences.
+| Technology | Used for |
+|---|---|
+| Python 3.13 | Backend |
+| FastAPI | REST API |
+| PostgreSQL | Database |
+| SQLAlchemy | Database operations |
+| Alembic | Database migrations |
+| pgvector | Vector storage and similarity search |
+| Ollama | Running AI models locally |
+| EmbeddingGemma | Text embeddings |
+| Qwen3 4B | Planned answer generation |
+| HTTPX | Communicating with Ollama |
+| uv | Python package management |
 
-However, storing this information is easy; organizing it, managing it, and finding it when needed is the real challenge.
+## How it works
 
-**Second Brain aims to solve this problem.**
-
-It provides a centralized platform where users can store their knowledge and access it whenever required, instead of having important information scattered across multiple applications and documents.
-
-The long-term vision is to transform this platform into an intelligent knowledge management system using AI and Retrieval-Augmented Generation (RAG).
-
-## 🎯 Project Objectives
-
-- Provide a centralized platform for managing personal knowledge.
-- Allow users to create and manage their notes.
-- Implement secure user authentication and authorization.
-- Maintain structured and reliable data storage.
-- Build a scalable backend architecture.
-- Explore AI integration for intelligent information retrieval.
-
-## ✨ Features
-
-### Implemented
-
-- 🔐 **User Authentication:** User registration and login functionality.
-- 🔑 **JWT Authentication:** Token-based authentication for securing API endpoints.
-- 🔒 **Password Security:** Secure password hashing instead of storing plain-text passwords.
-- 📝 **Note Management:** Create and manage personal notes.
-- 🛡️ **Protected Routes:** Restrict access to authenticated users.
-- 🗄️ **Database Integration:** PostgreSQL integration using SQLAlchemy.
-- 🔄 **Database Migrations:** Database schema management using Alembic.
-
-### Planned Features
-
-- 🤖 AI-powered knowledge assistant.
-- 🔍 Semantic search across stored notes.
-- 🧠 Retrieval-Augmented Generation (RAG).
-- 🔗 Intelligent connections between related notes.
-- 👥 Multi-user support with data isolation.
-- 💻 React-based frontend.
-- 📎 Support for storing and managing different types of resources.
-
-## 🛠️ Tech Stack
-
-| Technology                 | Purpose                               |
-| -------------------------- | ------------------------------------- |
-| Python 3.13                | Backend programming language          |
-| FastAPI                    | REST API development                  |
-| PostgreSQL                 | Relational database                   |
-| SQLAlchemy                 | Database ORM                          |
-| Alembic                    | Database migrations                   |
-| Pydantic                   | Data validation and schemas           |
-| JWT                        | Authentication                        |
-| Passlib / Password Hashing | Password security                     |
-| Psycopg 3                  | PostgreSQL database driver            |
-| uv                         | Python package and project management |
-
-## 🏗️ Architecture Overview
-
-The application follows a modular backend architecture.
+The planned document question-answering flow:
 
 ```text
-              CLIENT
-                |
-                v
-          FASTAPI APPLICATION
-                |
-       +--------+--------+
-       |        |        |
-       v        v        v
-     Users    Auth     Notes
-     Router   Router   Router
-       |        |        |
-       +--------+--------+
-                |
-                v
-          CORE / SERVICES
-                |
-       +--------+--------+
-       |                 |
-       v                 v
-  Authentication    Database
-     Security        Session
-                         |
-                         v
-                    SQLAlchemy
-                         |
-                         v
-                     PostgreSQL
+        Upload Document
+               |
+               v
+        Extract Text
+               |
+               v
+        Split into Chunks
+               |
+               v
+       Generate Embeddings
+               |
+               v
+     Store in PostgreSQL
+          + pgvector
+               |
+               v
+       User Asks a Question
+               |
+               v
+      Find Relevant Chunks
+               |
+               v
+       Generate an Answer
+          Using Qwen3
 ```
 
-*The architecture will evolve as additional modules and AI capabilities are introduced.*
-
-## 📂 Project Structure
-
-The project uses a modular structure to separate application logic, database operations, authentication, and API endpoints.
+## Project Structure
 
 ```text
 Second-Brain/
 │
-├── alembic/
-│   ├── versions/
-│   └── env.py
-│
 ├── app/
-│   ├── core/
-│   │   ├── dependencies.py
-│   │   └── security.py
-│   │
-│   ├── routers/
-│   │   ├── auth.py
-│   │   └── user.py
-│   │
-│   ├── schemas/
-│   │   └── user.py
-│   │
-│   ├── utils/
-│   │   └── security.py
-│   │
+│   ├── core/          # Authentication and security
+│   ├── crud/          # Database operations
+│   ├── models/        # Database models
+│   ├── routers/       # API endpoints
+│   ├── services/      # Extraction, chunking and embeddings
+│   ├── schemas/       # Request and response schemas
 │   └── main.py
 │
+├── alembic/           # Database migrations
+├── uploads/           # Uploaded documents (local)
 ├── pyproject.toml
 ├── uv.lock
 └── README.md
 ```
 
-*This is a simplified representation of the main application modules; additional files and modules are maintained in the repository.*
+## Running Locally
 
-## ⚙️ Getting Started
+**Requirements:** Python 3.13, PostgreSQL, Git, uv and Ollama.
 
-Follow these instructions to set up the project locally.
-
-### Prerequisites
-
-Make sure you have installed:
-
-- Python 3.13
-- PostgreSQL
-- Git
-- uv
-
-### 1. Clone the repository
+1. Clone the repository:
 
 ```bash
 git clone https://github.com/Kartik-clould/Second-Brain.git
-```
-
-### 2. Navigate to the project directory
-
-```bash
 cd Second-Brain
 ```
 
-### 3. Create and activate a virtual environment
-
-```bash
-uv venv
-```
-
-Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-### 4. Install dependencies
+2. Create the virtual environment and install dependencies:
 
 ```bash
 uv sync
 ```
 
-### 5. Configure environment variables
+3. Configure the required environment variables in `app/.env`, including your PostgreSQL connection URL and authentication secret.
 
-Create the required `.env` file at the location expected by the application configuration.
+4. Make sure PostgreSQL is running and the required database is configured. Install and enable the pgvector extension.
 
-Configure your PostgreSQL database connection and authentication secrets according to the settings defined in `app/core/config.py`.
-
-**Important:** Never upload actual database credentials or secret keys to GitHub.
-
-### 6. Run database migrations
-
-After configuring the database:
+5. Run migrations:
 
 ```bash
 uv run alembic upgrade head
 ```
 
-### 7. Start the development server
+6. Start the API:
 
 ```bash
 uv run uvicorn app.main:app --reload
 ```
 
-The API should now be available at:
+Open **http://127.0.0.1:8000/docs** to explore and test the API.
 
-```text
-http://127.0.0.1:8000
-```
+## Current Status
 
-### 8. Explore API documentation
-
-FastAPI provides interactive API documentation through Swagger UI.
-
-Open:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-You can explore available endpoints, test requests, and authorize protected endpoints using your JWT access token.
-
-## 🔐 Authentication Flow
-
-Second Brain uses JWT-based authentication to secure its API endpoints.
-
-The general authentication flow:
-
-1. A user registers an account.
-2. The application securely hashes the password.
-3. The user logs in using their credentials.
-4. The server validates the credentials.
-5. A JWT access token is generated.
-6. The client includes the token when accessing protected endpoints.
-7. The server validates the token before allowing access.
-
-
-## 🎓 Project Information
-
-**Project Name:** Second Brain
-
-**Project Type:** Full-Stack Software Development Project (Backend Development in Progress)
-
-**Degree:** Bachelor of Computer Applications (BCA)
-
-**Developer:** Kartik Pillaram
-
-**Repository:** [Second Brain on GitHub](https://github.com/Kartik-clould/Second-Brain)
-
-## 🤝 Contributing
-
-This project is currently under active development.
-
-Suggestions, feedback, and ideas for improving the application are welcome.
-
-## 📜 License
-
-A license has not been added yet. Licensing details will be updated in the future.
+This project is under active development. The backend foundation, authentication, document extraction, chunking, embedding generation, and vector database setup are in place. The next major step is connecting these components into a complete document retrieval pipeline.
 
 ---
 
-<p align="center">
-  <b>Built with curiosity, consistency, and a passion for learning. 💙</b>
-  <br/>
-  <i>Making knowledge easier to manage, one feature at a time.</i>
-</p>
+**Built as a BCA project by Kartik Pillaram.**
+
+[GitHub Repository](https://github.com/Kartik-clould/Second-Brain)
