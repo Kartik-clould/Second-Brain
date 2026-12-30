@@ -4,7 +4,6 @@ from pathlib import Path
 from io import BytesIO
 import zipfile
 
-from docx import document
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
 from sqlalchemy.orm import Session
 
@@ -12,6 +11,7 @@ from app.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.models.document import Document
+from app.models.document_chunk import DocumentChunk
 
 from app.services.document_extractor import (
     extract_text_from_pdf,
@@ -19,6 +19,18 @@ from app.services.document_extractor import (
     extract_text_from_txt
 )
 from app.services.document_chunker import chunk_text
+
+from app.services.embedding_service import (
+    generate_embeddings,
+    generate_embedding
+)
+
+from app.services.retrieval_service import search_similar_chunks
+
+from app.schemas.document import DocumentSearchRequest
+
+from app.services.generation_service import generate_answer
+
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -113,7 +125,6 @@ async def upload_document(
     unique_filename = f"{uuid.uuid4()}{extension}"
     file_path = UPLOAD_DIR / unique_filename
 
-
     try:
         file_path.write_bytes(content)
 
@@ -137,7 +148,10 @@ async def upload_document(
         # Divide extracted text into chunks
         chunks = chunk_text(extracted_text)
 
-        # Save document information in the database
+        # Generate embeddings for all chunks
+        embeddings = await generate_embeddings(chunks)
+
+        # Create document database record
         document = Document(
             user_id=current_user.id,
             filename=original_filename,
@@ -148,6 +162,23 @@ async def upload_document(
         )
 
         db.add(document)
+        db.flush()
+
+        # Create database records for every chunk
+        for index, (chunk, embedding) in enumerate(
+            zip(chunks, embeddings)
+        ):
+
+            document_chunk = DocumentChunk(
+                document_id=document.id,
+                chunk_index=index,
+                chunk_text=chunk,
+                embedding=embedding
+            )
+
+            db.add(document_chunk)
+
+        # Save document and all its chunks together
         db.commit()
         db.refresh(document)
 
@@ -164,7 +195,6 @@ async def upload_document(
     finally:
         await file.close()
 
-
     return {
         "message": "Document uploaded and processed successfully",
         "document_id": str(document.id),
@@ -172,5 +202,92 @@ async def upload_document(
         "file_size": document.file_size,
         "status": document.status,
         "chunk_count": len(chunks),
-        "chunks": chunks
+        "embeddings_generated": len(embeddings)
+    }
+
+
+
+
+@router.post("/search")
+async def search_documents(
+    request: DocumentSearchRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    # Convert the user's question into an embedding
+    query_embedding = await generate_embedding(request.query)
+
+    # Search for similar chunks belonging to the logged-in user
+    results = search_similar_chunks(
+        db=db,
+        query_embedding=query_embedding,
+        user_id=current_user.id,
+        top_k=request.top_k
+    )
+
+    return {
+        "message": "Semantic search completed successfully",
+        "query": request.query,
+        "total_results": len(results),
+        "results": results
+    }
+
+
+@router.post("/ask")
+async def ask_documents(
+    request: DocumentSearchRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    # Convert the user's question into an embedding
+    query_embedding = await generate_embedding(request.query)
+
+    # Retrieve relevant chunks from the user's documents
+    results = search_similar_chunks(
+        db=db,
+        query_embedding=query_embedding,
+        user_id=current_user.id,
+        top_k=request.top_k
+    )
+
+    # Handle the case where no matching chunks are found
+    if not results:
+        return {
+            "message": "No relevant document content found",
+            "query": request.query,
+            "answer": "I couldn't find relevant information in your uploaded documents.",
+            "sources": []
+        }
+
+    # Combine retrieved chunks into a single context
+    context = "\n\n".join(
+        f"Source: {result['filename']}\n"
+        f"Chunk: {result['chunk_index']}\n"
+        f"Content: {result['chunk_text']}"
+        for result in results
+    )
+
+    # Generate an answer using Qwen
+    answer = await generate_answer(
+        question=request.query,
+        context=context
+    )
+
+    # Prepare source information
+    sources = [
+        {
+            "filename": result["filename"],
+            "chunk_index": result["chunk_index"],
+            "cosine_distance": result["cosine_distance"]
+        }
+        for result in results
+    ]
+
+    return {
+        "message": "Answer generated successfully",
+        "query": request.query,
+        "answer": answer,
+        "sources": sources
     }
