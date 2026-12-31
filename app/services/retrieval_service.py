@@ -8,11 +8,15 @@ from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
 
 
+MAX_COSINE_DISTANCE = 0.60
+
+
 def search_similar_chunks(
     db: Session,
     query_embedding: list[float],
     user_id: uuid.UUID,
-    top_k: int = 5
+    top_k: int = 5,
+    max_distance: float | None = None
 ):
 
     if len(query_embedding) != 768:
@@ -20,6 +24,9 @@ def search_similar_chunks(
 
     if top_k <= 0:
         raise ValueError("top_k must be greater than zero.")
+
+    if max_distance is not None and not 0 <= max_distance <= 2:
+        raise ValueError("Maximum distance must be between 0 and 2.")
 
     # Calculate cosine distance
     distance = DocumentChunk.embedding.cosine_distance(
@@ -38,6 +45,14 @@ def search_similar_chunks(
             DocumentChunk.document_id == Document.id
         )
         .where(Document.user_id == user_id)
+    )
+
+    # Apply relevance filtering when a threshold is provided
+    if max_distance is not None:
+        statement = statement.where(distance <= max_distance)
+
+    statement = (
+        statement
         .order_by(distance)
         .limit(top_k)
     )

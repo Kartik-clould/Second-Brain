@@ -31,6 +31,12 @@ from app.schemas.document import DocumentSearchRequest
 
 from app.services.generation_service import generate_answer
 
+from app.schemas.document import (
+    DocumentSearchRequest,
+    DocumentResponse
+)
+
+
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -207,6 +213,24 @@ async def upload_document(
 
 
 
+@router.get("/", response_model=list[DocumentResponse])
+def get_documents(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    # Fetch documents belonging to the logged-in user
+    documents = (
+        db.query(Document)
+        .filter(Document.user_id == current_user.id)
+        .order_by(Document.created_at.desc())
+        .all()
+    )
+
+    return documents
+
+
+
 
 @router.post("/search")
 async def search_documents(
@@ -249,7 +273,8 @@ async def ask_documents(
         db=db,
         query_embedding=query_embedding,
         user_id=current_user.id,
-        top_k=request.top_k
+        top_k=request.top_k,
+        max_distance=0.60
     )
 
     # Handle the case where no matching chunks are found
@@ -280,7 +305,8 @@ async def ask_documents(
         {
             "filename": result["filename"],
             "chunk_index": result["chunk_index"],
-            "cosine_distance": result["cosine_distance"]
+            "cosine_distance": result["cosine_distance"],
+            "content" : result["chunk_text"]
         }
         for result in results
     ]
