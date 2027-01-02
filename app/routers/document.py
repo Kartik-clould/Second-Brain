@@ -317,3 +317,79 @@ async def ask_documents(
         "answer": answer,
         "sources": sources
     }
+
+
+
+@router.delete("/{document_id}")
+def delete_document(
+    document_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    # Find the document belonging to the logged-in user
+    document = (
+        db.query(Document)
+        .filter(
+            Document.id == document_id,
+            Document.user_id == current_user.id
+        )
+        .first()
+    )
+
+    # Check whether the document exists
+    if not document:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found"
+        )
+
+    # Get the physical file path before deleting the database record
+    file_path = Path(document.storage_path)
+
+    # Delete the document and its associated chunks from the database
+    db.delete(document)
+    db.commit()
+
+    # Delete the physical file
+    try:
+        file_path.unlink(missing_ok=True)
+        file_deleted = True
+
+    except OSError:
+        file_deleted = False
+
+    return {
+        "message": "Document deleted successfully"
+        if file_deleted
+        else "Document database records deleted, but physical file cleanup failed",
+        "document_id": str(document_id),
+        "file_deleted": file_deleted
+    }
+
+
+
+@router.get("/{document_id}", response_model=DocumentResponse)
+def get_document(
+    document_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    document = (
+        db.query(Document)
+        .filter(
+            Document.id == document_id,
+            Document.user_id == current_user.id
+        )
+        .first()
+    )
+
+    if not document:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found"
+        )
+
+    return document
+
+
